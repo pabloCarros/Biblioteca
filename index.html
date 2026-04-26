@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mi Biblioteca">
+<meta name="theme-color" content="#ffffff">
+<title>Mi Biblioteca</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #ffffff; --bg2: #f5f5f3; --bg3: #eeede8;
+    --txt: #1a1a1a; --txt2: #6b6b6b; --txt3: #999;
+    --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+    --radius: 10px; --radius-lg: 14px;
+    --tag-bg: #EEEDFE; --tag-txt: #3C3489;
+    --reading-bg: #E6F1FB; --reading-txt: #185FA5;
+    --pending-bg: #FAEEDA; --pending-txt: #854F0B;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1e; --bg2: #2c2c2e; --bg3: #3a3a3c;
+      --txt: #f2f2f7; --txt2: #aeaeb2; --txt3: #636366;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --tag-bg: #26215C; --tag-txt: #AFA9EC;
+      --reading-bg: #042C53; --reading-txt: #85B7EB;
+      --pending-bg: #412402; --pending-txt: #FAC775;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--txt); min-height: 100dvh; }
+  .safe-top { height: env(safe-area-inset-top); }
+  .hdr { padding: 12px 16px 0; position: sticky; top: 0; background: var(--bg); z-index: 10; border-bottom: 0.5px solid var(--border); }
+  .hdr-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .hdr h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  .hdr-actions { display: flex; gap: 8px; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 50%; border: 0.5px solid var(--border2); background: var(--bg2); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; }
+  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex-shrink: 0; padding: 8px 14px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: none; color: var(--txt2); border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab.active { color: var(--txt); border-bottom: 2px solid var(--txt); }
+  .content { padding: 14px 16px 100px; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--bg2); border-radius: var(--radius); padding: 12px 14px; }
+  .stat-label { font-size: 11px; color: var(--txt2); margin-bottom: 2px; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+  .sec { display: none; } .sec.active { display: block; }
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: none; stroke: var(--txt3); stroke-width: 2; }
+  .searchbar { width: 100%; padding: 9px 10px 9px 34px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 14px; background: var(--bg2); color: var(--txt); }
+  .chip-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; padding-bottom: 2px; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip { flex-shrink: 0; padding: 5px 12px; border-radius: 20px; font-size: 12px; border: 0.5px solid var(--border2); background: var(--bg); color: var(--txt2); cursor: pointer; white-space: nowrap; }
+  .chip.active { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .bcard { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; cursor: pointer; active: opacity .9; }
+  .bcard:active { opacity: .75; transform: scale(.98); transition: .1s; }
+  .bcover { width: 100%; height: 170px; object-fit: cover; background: var(--bg2); display: block; }
+  .cover-ph { width: 100%; height: 170px; background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 36px; color: var(--txt3); }
+  .binfo { padding: 9px 10px; }
+  .btitle { font-size: 12px; font-weight: 600; line-height: 1.3; margin-bottom: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bauthor { font-size: 11px; color: var(--txt2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bdates { font-size: 10px; color: var(--txt3); margin-top: 3px; }
+  .btags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+  .btag { font-size: 10px; padding: 2px 6px; border-radius: 8px; background: var(--tag-bg); color: var(--tag-txt); }
+  .add-card { border: 0.5px dashed var(--border2); border-radius: var(--radius-lg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; cursor: pointer; min-height: 230px; color: var(--txt2); font-size: 13px; background: none; width: 100%; }
+  .add-card:active { background: var(--bg2); }
+  .plus-circle { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--txt2); display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; }
+  .empty { text-align: center; padding: 3rem 1rem; color: var(--txt2); font-size: 14px; grid-column: span 2; }
+  .fab { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--txt); color: var(--bg); border: none; font-size: 26px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 20; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 30; }
+  .overlay.open { display: block; }
+  .sheet { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-radius: 20px 20px 0 0; z-index: 40; padding: 0 16px calc(20px + env(safe-area-inset-bottom)); max-height: 92dvh; overflow-y: auto; transform: translateY(100%); transition: transform .3s cubic-bezier(.32,.72,0,1); }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--border2); margin: 10px auto 16px; }
+  .sheet h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+  .fg { margin-bottom: 14px; }
+  .fl { font-size: 12px; color: var(--txt2); margin-bottom: 5px; display: block; font-weight: 500; }
+  .fi { width: 100%; padding: 10px 12px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 15px; background: var(--bg2); color: var(--txt); -webkit-appearance: none; }
+  .fi:focus { outline: none; border-color: var(--txt2); }
+  .fi2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tags-input { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); min-height: 42px; background: var(--bg2); }
+  .tag-pill { display: flex; align-items: center; gap: 3px; font-size: 12px; padding: 3px 8px; border-radius: 10px; background: var(--tag-bg); color: var(--tag-txt); }
+  .tag-pill button { background: none; border: none; color: inherit; font-size: 14px; line-height: 1; padding: 0; cursor: pointer; opacity: .7; }
+  .tag-in { border: none; outline: none; font-size: 14px; background: transparent; color: var(--txt); min-width: 100px; padding: 2px 0; }
+  .ai-btn { width: 100%; padding: 10px; border: 0.5px solid var(--border2); border-radius: var(--radius); font-size: 14px; background: var(--bg2); color: var(--txt2); cursor: pointer; margin-top: 6px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .ai-box { background: var(--tag-bg); border-radius: var(--radius); padding: 10px 12px; margin-top: 8px; font-size: 13px; color: var(--tag-txt); line-height: 1.5; }
+  .btn-row { display: flex; gap: 8px; padding-top: 8px; }
+  .btn { flex: 1; padding: 12px; border-radius: var(--radius); font-size: 15px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--bg2); color: var(--txt); }
+  .btn-p { background: var(--txt); color: var(--bg); border-color: var(--txt); }
+  .btn-d { color: #A32D2D; border-color: #A32D2D; background: none; flex: 0; padding: 12px 16px; }
+  .det-cover { width: 100%; height: 220px; object-fit: cover; border-radius: var(--radius); margin-bottom: 12px; background: var(--bg2); }
+  .det-badge { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 10px; margin-bottom: 8px; }
+  .det-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; letter-spacing: -0.3px; }
+  .det-author { font-size: 14px; color: var(--txt2); margin-bottom: 10px; }
+  .det-meta { font-size: 13px; color: var(--txt2); margin-bottom: 4px; }
+  .det-summary { font-size: 14px; color: var(--txt2); line-height: 1.6; margin-top: 12px; padding-top: 12px; border-top: 0.5px solid var(--border); }
+  .sug-card { background: var(--bg2); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; }
+  .sug-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .sug-author { font-size: 13px; color: var(--txt2); margin-bottom: 6px; }
+  .sug-why { font-size: 13px; color: var(--txt2); line-height: 1.5; }
+  .sug-genre { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 10px; background: var(--tag-bg); color: var(--tag-txt); margin-top: 6px; }
+  .sug-btn { width: 100%; padding: 14px; border-radius: var(--radius-lg); background: var(--txt); color: var(--bg); border: none; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px; }
+  .loading-txt { text-align: center; padding: 3rem 1rem; color: var(--txt2); font-size: 14px; }
+  .sync-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .sync-btn { flex: 1; padding: 10px 8px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--txt2); font-size: 13px; cursor: pointer; text-align: center; }
+  .sync-btn:active { background: var(--bg3); }
+  label.sync-btn { cursor: pointer; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--tag-bg); border-top-color: var(--tag-txt); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="safe-top"></div>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <h1>Mi biblioteca</h1>
+    <div class="hdr-actions">
+      <button class="icon-btn" onclick="exportExcel()" title="Exportar Excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <label class="icon-btn" title="Importar Excel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <input type="file" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)">
+      </label>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('leidos',this)">Leídos</button>
+    <button class="tab" onclick="switchTab('leyendo',this)">Leyendo</button>
+    <button class="tab" onclick="switchTab('pendientes',this)">Pendientes</button>
+    <button class="tab" onclick="switchTab('sugerencias',this)">Para ti ✦</button>
+  </div>
+</div>
+
+<div class="content">
+  <div class="stats" id="stats-row"></div>
+
+  <div class="sec active" id="sec-leidos">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="searchbar" type="search" placeholder="Buscar título, autor o etiqueta..." oninput="filterSearch(this.value)">
+    </div>
+    <div class="chip-row" id="year-filter"></div>
+    <div class="chip-row" id="tag-filter"></div>
+    <div class="grid" id="grid-leidos"></div>
+  </div>
+
+  <div class="sec" id="sec-leyendo">
+    <div class="grid" id="grid-leyendo"></div>
+  </div>
+
+  <div class="sec" id="sec-pendientes">
+    <div class="grid" id="grid-pendientes"></div>
+  </div>
+
+  <div class="sec" id="sec-sugerencias">
+    <div id="sug-container"><div class="loading-txt">Tus sugerencias personalizadas basadas en tu historial de lectura.</div></div>
+    <button class="sug-btn" onclick="loadSuggestions()">Generar sugerencias con IA</button>
+  </div>
+</div>
+
+<button class="fab" onclick="openAdd()">+</button>
+
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+<!-- Add/Edit sheet -->
+<div class="sheet" id="sheet-add">
+  <div class="sheet-handle"></div>
+  <h2 id="sheet-title">Añadir libro</h2>
+  <div class="fg"><label class="fl">Título *</label><input class="fi" id="f-titulo" type="text" placeholder="Título del libro"></div>
+  <div class="fg"><label class="fl">Autor *</label><input class="fi" id="f-autor" type="text" placeholder="Autor"></div>
+  <div class="fg"><label class="fl">URL portada</label><input class="fi" id="f-portada" type="url" placeholder="https://..."></div>
+  <div class="fg"><label class="fl">Estado</label>
+    <select class="fi" id="f-estado">
+      <option value="pendiente">Pendiente</option>
+      <option value="leyendo">Leyendo</option>
+      <option value="leido">Leído</option>
+    </select>
+  </div>
+  <div class="fi2">
+    <div class="fg"><label class="fl">Fecha inicio</label><input class="fi" id="f-inicio" type="date"></div>
+    <div class="fg"><label class="fl">Fecha fin</label><input class="fi" id="f-fin" type="date"></div>
+  </div>
+  <div class="fg">
+    <label class="fl">Etiquetas (Enter para añadir)</label>
+    <div class="tags-input" id="tags-input" onclick="document.getElementById('tag-in').focus()">
+      <input id="tag-in" class="tag-in" type="text" placeholder="thriller, policiaco..." onkeydown="handleTagKey(event)">
+    </div>
+  </div>
+  <div class="fg">
+    <label class="fl">Resumen</label>
+    <textarea class="fi" id="f-resumen" rows="3" style="resize:vertical" placeholder="Escribe un resumen o genera uno con IA..."></textarea>
+    <button class="ai-btn" onclick="generateSummary()">✦ Generar resumen con IA</button>
+    <div id="ai-status"></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-d" id="btn-del" style="display:none" onclick="deleteBook()">Eliminar</button>
+    <button class="btn" onclick="closeAll()">Cancelar</button>
+    <button class="btn btn-p" onclick="saveBook()">Guardar</button>
+  </div>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet" id="sheet-det">
+  <div class="sheet-handle"></div>
+  <div id="det-content"></div>
+  <div class="btn-row" style="margin-top:12px">
+    <button class="btn" onclick="closeAll()">Cerrar</button>
+    <button class="btn btn-p" onclick="editFromDet()">Editar</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const KEY='bib_v4';
+let books=[],editId=null,detId=null,selYear='all',selTag='all',searchQ='',editTags=[];
+
+const RAW=[
+  {titulo:"El ángel negro",autor:"John Verdon",inicio:"2022-01-01",fin:"2022-02-02",portada:"https://ww2.ebookelo.com/images/cover/57185.jpg",tags:["thriller","policiaco"]},
+  {titulo:"El libro negro de las horas",autor:"Eva Gª Sáenz de Urturi",inicio:"2022-03-05",fin:"2022-04-01",portada:"https://images-na.ssl-images-amazon.com/images/I/81PFtvKlQTL.jpg",tags:["thriller","policiaco","españa"]},
+  {titulo:"La suerte de los idiotas",autor:"Roberto Martínez Guzmán",inicio:"2022-04-01",fin:"2022-04-15",tags:["humor","españa"]},
+  {titulo:"El mentiroso",autor:"Mikel Santiago",inicio:"2022-04-15",fin:"2022-04-24",portada:"https://images.squarespace-cdn.com/content/v1/58038fa437c581885cbbe3d3/1620583982595-V6F7OSASTB5XOVCGM1NN/BS67449_El+mentiroso_OK.jpg?format=500w",tags:["thriller","suspense","españa"]},
+  {titulo:"En plena noche",autor:"Mikel Santiago",inicio:"2022-04-24",fin:"2022-05-03",portada:"https://images.squarespace-cdn.com/content/v1/58038fa437c581885cbbe3d3/1620727356012-SVJF8WNMYE78KYPAO7V7/En+plena+noche_PORTADA_lite.jpg?format=500w",tags:["thriller","suspense"]},
+  {titulo:"Entre los muertos",autor:"Mikel Santiago",inicio:"2022-06-09",fin:"2022-06-15",tags:["thriller","suspense"]},
+  {titulo:"La Puerta",autor:"Manel Loureiro",inicio:"2022-06-15",fin:"2022-07-03",portada:"https://images-na.ssl-images-amazon.com/images/I/91UOK3HKeoL.jpg",tags:["thriller","terror"]},
+  {titulo:"La Bestia",autor:"Carmen Mola",inicio:"2022-07-03",fin:"2022-07-20",portada:"https://www.planetadelibros.com/usuaris/libros/fotos/341/m_libros/portada_la-bestia_carmen-mola_202207131010.jpg",tags:["thriller","histórico","españa"]},
+  {titulo:"La isla de las últimas voces",autor:"Mikel Santiago",inicio:"2022-07-20",fin:"2022-08-09",portada:"https://images.squarespace-cdn.com/content/v1/58038fa437c581885cbbe3d3/1530562538830-R0KUY3QNM71ELN5PKED9/LaIslaPortafda.jpeg?format=750w",tags:["thriller","suspense"]},
+  {titulo:"El extraño verano de Tom Harvey",autor:"Mikel Santiago",inicio:"2022-12-17",fin:"2023-01-01",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/cH2gNRkudfOcM1gRRoYu.jpg",tags:["thriller","suspense"]},
+  {titulo:"La novia gitana",autor:"Carmen Mola",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.carmenmola.es/wp-content/uploads/sites/31/2021/10/es-2.jpg",tags:["thriller","policiaco","españa"]},
+  {titulo:"La red púrpura",autor:"Carmen Mola",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.carmenmola.es/wp-content/uploads/sites/31/2021/10/es-1.jpg",tags:["thriller","policiaco","españa"]},
+  {titulo:"La nena",autor:"Carmen Mola",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.carmenmola.es/wp-content/uploads/sites/31/2021/10/es.jpg",tags:["thriller","policiaco"]},
+  {titulo:"Contrato con Dios",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","acción","españa"]},
+  {titulo:"Espía de Dios",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","acción"]},
+  {titulo:"Cicatriz",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","suspense"]},
+  {titulo:"El Paciente",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","suspense"]},
+  {titulo:"Rey Blanco",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","acción"]},
+  {titulo:"Reina Roja",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["thriller","acción"]},
+  {titulo:"El enigma de la habitación 622",autor:"Joel Dicker",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://m.media-amazon.com/images/I/41R7SAmVyGL._SY346_.jpg",tags:["thriller","misterio"]},
+  {titulo:"El silencio de la ciudad blanca",autor:"Eva Gª Sáenz de Urturi",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.evagarciasaenz.com/wp-content/uploads/2014/04/ciudad.png",tags:["thriller","policiaco","españa"]},
+  {titulo:"Los ritos del agua",autor:"Eva Gª Sáenz de Urturi",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.evagarciasaenz.com/wp-content/uploads/2018/06/312x500-ritos.jpg",tags:["thriller","policiaco"]},
+  {titulo:"Los señores del tiempo",autor:"Eva Gª Sáenz de Urturi",inicio:"2021-01-01",fin:"2021-12-31",portada:"https://www.evagarciasaenz.com/wp-content/uploads/2018/06/312x500-tiempo.jpg",tags:["thriller","histórico"]},
+  {titulo:"El caso Alaska Sanders",autor:"Joel Dicker",inicio:"2023-01-31",fin:"2023-02-21",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/evQkNNSohPJ7EK2sMJzv.jpg",tags:["thriller","misterio"]},
+  {titulo:"Aquitania",autor:"Eva García Sáenz de Urturi",inicio:"2022-08-09",fin:"2022-08-23",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/lj3XEynQx0mEUjOHIr82.jpg",tags:["histórico","aventura"]},
+  {titulo:"El juego del alma",autor:"Javier Castillo",inicio:"2022-08-23",fin:"2022-09-19",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/7HF1JaPltSWbjrfo3uMU.jpg",tags:["thriller","suspense"]},
+  {titulo:"Las madres",autor:"Carmen Mola",inicio:"2023-01-02",fin:"2023-01-08",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/xtk77X7UML8ipGwiWNsL.jpg",tags:["thriller","policiaco"]},
+  {titulo:"La cara norte del corazón",autor:"Dolores Redondo",inicio:"2022-09-29",fin:"2023-01-31",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/J3FUouqboOJIVsjOz510.jpg",tags:["thriller","policiaco"]},
+  {titulo:"Todo arde",autor:"Juan Gómez Jurado",inicio:"2022-12-05",fin:"2022-12-17",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/yXwIJC9dfVzuz2T5vDgt.jpg",tags:["thriller","acción"]},
+  {titulo:"Esperando al diluvio",autor:"Dolores Redondo",inicio:"2023-02-21",fin:"2023-05-22",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/3ci3668zlGCyFFRCBH9o.jpg",tags:["thriller","suspense"]},
+  {titulo:"Esclava de la libertad",autor:"Idelfonso Falcones",inicio:"2023-05-22",fin:"2023-09-02",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/AtZYa0oc0myrVcbSCxyX.jpg",tags:["histórico","drama"]},
+  {titulo:"La última noche en Tremore beach",autor:"Mikel Santiago",inicio:"2023-09-03",fin:"2023-09-24",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/cDl2gckE5QkecLHGrIfD.jpg",tags:["thriller","suspense"]},
+  {titulo:"El cuco de cristal",autor:"Javier Castillo",inicio:"2023-09-24",fin:"2023-10-04",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/6feTXHZN8a7tPGh8fg2i.jpg",tags:["thriller","suspense"]},
+  {titulo:"El día que se perdió la cordura",autor:"Javier Castillo",inicio:"2023-10-04",fin:"2023-10-13",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/irEVorr3BEJBL9W104rA.jpeg",tags:["thriller","psicológico"]},
+  {titulo:"El ángel de la ciudad",autor:"Eva García Sáenz de Urturi",inicio:"2023-10-14",fin:"2023-12-03",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/vnXAtutxKIfPb78OnFDs.jpeg",tags:["thriller","policiaco"]},
+  {titulo:"Todo vuelve",autor:"Juan Gómez Jurado",inicio:"2023-12-03",fin:"2023-12-13",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/zy78F36pmp4HMiiGIDcU.jpg",tags:["thriller","acción"]},
+  {titulo:"El Infierno",autor:"Carmen Mola",inicio:"2024-02-14",fin:"2024-03-26",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/u8V6LMJQfYU9VQOXmHE0.webp",tags:["thriller","histórico"]},
+  {titulo:"El buen padre",autor:"Santiago Díaz",inicio:"2023-12-14",fin:"2024-01-02",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/PZZkbieHEtN55KhKd3LK.jpeg",tags:["thriller","policiaco"]},
+  {titulo:"Las otras niñas",autor:"Santiago Díaz",inicio:"2024-01-02",fin:"2024-01-08",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/DxHrJGw5nGQVjgjVM0WA.jpeg",tags:["thriller","policiaco"]},
+  {titulo:"Indira",autor:"Santiago Díaz",inicio:"2024-01-09",fin:"2024-01-17",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/DLiB5RkVo5gCD9LxUeOr.png",tags:["thriller","policiaco"]},
+  {titulo:"El cuarto mono",autor:"J D Barker",inicio:"2024-01-18",fin:"2024-02-13",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/L7xtkzxLPWMGIqBhxyR8.jpeg",tags:["thriller","serial killer"]},
+  {titulo:"El hijo olvidado",autor:"Mikel Santiago",inicio:"2024-03-26",fin:"2024-04-09",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/HC6pOOaDk4AotHhlbdU5.webp",tags:["thriller","suspense"]},
+  {titulo:"El rey recibe",autor:"Eduardo Mendoza",inicio:"2024-04-09",fin:"2024-05-20",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/fUwxpibooDoo3SYOWf56.webp",tags:["humor","españa"]},
+  {titulo:"La danza de los tulipanes",autor:"Ibon Martín",inicio:"2024-05-21",fin:"2024-06-29",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/djna4xCPrRAkxgGFqn51.jpg",tags:["thriller","policiaco","españa"]},
+  {titulo:"La hora de las gaviotas",autor:"Ibon Martín",inicio:"2024-06-29",fin:"2024-07-13",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/O4nK46Sh5BBqDPzhCegy.jpg",tags:["thriller","policiaco"]},
+  {titulo:"Delito",autor:"Carme Chaparro",inicio:"2024-07-13",fin:"2024-07-27",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/rNeksuJUiZGUHxn0bmIS.jpg",tags:["thriller","policiaco"]},
+  {titulo:"El ladrón de rostros",autor:"Ibon Martín",inicio:"2024-07-27",fin:"2024-08-13",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/He6Nmc2eYsBQsyOpU0b9.jpg",tags:["thriller","policiaco"]},
+  {titulo:"La marca del meridiano",autor:"Lorenzo Silva",inicio:"2024-08-13",fin:"2024-09-04",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/Vm6QQDRWjTOdKt6eNT9n.jpg",tags:["thriller","policiaco","españa"]},
+  {titulo:"Cuando llega la noche",autor:"Mikel Santiago",inicio:"2024-12-22",fin:"2024-12-31",tags:["thriller","suspense"]},
+  {titulo:"La quinta víctima",autor:"J D Barker",inicio:"2025-01-01",fin:"2025-06-28",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/p7ZWtws8kvMOzIOEndXO.jpg",tags:["thriller","serial killer"]},
+  {titulo:"La sexta trampa",autor:"J D Barker",inicio:"2025-06-28",fin:"2025-08-27",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/SE50SkG7N9Ct2UEgMpdC.jpg",tags:["thriller","serial killer"]},
+  {titulo:"Jotade",autor:"Santiago Díaz",inicio:"2025-08-30",fin:"2025-10-30",tags:["thriller","policiaco"]},
+  {titulo:"Alma Negra",autor:"Ibon Martín",inicio:"2025-10-30",fin:"2026-12-29",tags:["thriller","policiaco"]},
+  {titulo:"Sin noticias de Gurb",autor:"Eduardo Mendoza",inicio:"2025-12-29",fin:"2026-01-01",tags:["humor","ciencia ficción","españa"]},
+  {titulo:"El Mundo de Sofía",autor:"Jostein Gardner",inicio:"2026-01-01",tags:["filosofía","divulgación"]},
+  {titulo:"Lecciones de liderazgo creativo",autor:"Robert Iger",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/GrpBYQEnhUWR9zcAgW6K.jpg",tags:["no ficción","liderazgo","negocios"]},
+  {titulo:"Un caballero en Moscú",autor:"Amor Towles",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/TyyFGLtWSWysbyPXjba7.jpg",tags:["histórico","drama"]},
+  {titulo:"Otra vida por vivir",autor:"Theodor Kallifatides",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/dooMdIq4Fub4MvY22FbV.jpg",tags:["autobiografía","reflexión"]},
+  {titulo:"La armadura de la luz",autor:"Ken Follet",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/jm44DPsMVeT2BeWOYEeg.jpg",tags:["histórico","épica"]},
+  {titulo:"Cuando la tormenta pase",autor:"Manel Loureiro",portada:"https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/bPEFbAwyYr9AhGn1mEL0/pub/YLEEWbw0n1BGZ4O5Ruf5.webp",tags:["thriller","suspense"]},
+  {titulo:"El viento me lleva",autor:"Ismael Serrano",tags:["música","autobiografía"]},
+  {titulo:"El hombre en busca de sentido",autor:"Viktor Frankl",inicio:"2022-07-14",portada:"https://images-na.ssl-images-amazon.com/images/I/81MAQ+fkjrL.jpg",tags:["no ficción","psicología","filosofía"]},
+  {titulo:"Cómo hacer que te pasen cosas buenas",autor:"Miriam Rojas Estapé",inicio:"2022-06-15",tags:["autoayuda","psicología"]},
+  {titulo:"La leyenda del ladrón",autor:"Juan Gómez Jurado",inicio:"2021-01-01",fin:"2021-12-31",tags:["histórico","aventura"]},
+];
+
+function classify(b){
+  if(b.inicio&&b.fin)return'leido';
+  if(b.inicio&&!b.fin)return'leyendo';
+  return'pendiente';
+}
+
+function initBooks(){
+  const saved=localStorage.getItem(KEY);
+  if(saved){books=JSON.parse(saved);}
+  else{
+    books=RAW.map((b,i)=>({id:i+1,titulo:b.titulo,autor:b.autor,inicio:b.inicio||null,fin:b.fin||null,portada:(b.portada&&!b.portada.startsWith('data:'))?b.portada:null,tags:b.tags||[],resumen:b.resumen||'',estado:classify(b)}));
+    persist();
+  }
+}
+
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(books));}catch(e){}}
+function fmt(d){if(!d)return'—';return d.slice(0,10).split('-').reverse().join('/');}
+function getYear(b){const d=b.fin||b.inicio;return d?d.slice(0,4):null;}
+
+function renderStats(){
+  const l=books.filter(b=>b.estado==='leido').length;
+  const ly=books.filter(b=>b.estado==='leyendo').length;
+  const p=books.filter(b=>b.estado==='pendiente').length;
+  const a=new Set(books.map(b=>b.autor)).size;
+  document.getElementById('stats-row').innerHTML=`
+    <div class="stat"><div class="stat-label">Libros leídos</div><div class="stat-val">${l}</div></div>
+    <div class="stat"><div class="stat-label">Leyendo ahora</div><div class="stat-val">${ly}</div></div>
+    <div class="stat"><div class="stat-label">Pendientes</div><div class="stat-val">${p}</div></div>
+    <div class="stat"><div class="stat-label">Autores distintos</div><div class="stat-val">${a}</div></div>
+  `;
+}
+
+function allTags(){
+  const s=new Set();
+  books.forEach(b=>(b.tags||[]).forEach(t=>s.add(t)));
+  return[...s].sort();
+}
+
+function renderFilters(){
+  const leidos=books.filter(b=>b.estado==='leido');
+  const years=[...new Set(leidos.map(b=>getYear(b)).filter(Boolean))].sort().reverse();
+  document.getElementById('year-filter').innerHTML=
+    `<button class="chip ${selYear==='all'?'active':''}" onclick="setYear('all')">Todos</button>`+
+    years.map(y=>`<button class="chip ${selYear===y?'active':''}" onclick="setYear('${y}')">${y}</button>`).join('');
+  const tags=allTags();
+  document.getElementById('tag-filter').innerHTML=
+    `<button class="chip ${selTag==='all'?'active':''}" onclick="setTag('all')">Todos los géneros</button>`+
+    tags.map(t=>`<button class="chip ${selTag===t?'active':''}" onclick="setTagF('${encodeURIComponent(t)}')">${t}</button>`).join('');
+}
+
+function setYear(y){selYear=y;renderFilters();renderGrids();}
+function setTagF(t){selTag=decodeURIComponent(t);renderFilters();renderGrids();}
+function filterSearch(q){searchQ=q.toLowerCase();renderGrids();}
+
+function cardHtml(b){
+  const cover=b.portada
+    ?`<img class="bcover" src="${b.portada}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`+`<div class="cover-ph" style="display:none">📖</div>`
+    :`<div class="cover-ph">📖</div>`;
+  const tags=(b.tags||[]).slice(0,2).map(t=>`<span class="btag">${t}</span>`).join('');
+  let dates='';
+  if(b.estado==='leido')dates=`<div class="bdates">${fmt(b.inicio)} → ${fmt(b.fin)}</div>`;
+  if(b.estado==='leyendo')dates=`<div class="bdates">Desde ${fmt(b.inicio)}</div>`;
+  return`<div class="bcard" onclick="openDet(${b.id})">${cover}<div class="binfo"><div class="btitle">${b.titulo}</div><div class="bauthor">${b.autor}</div>${dates}<div class="btags">${tags}</div></div></div>`;
+}
+
+function addCard(){return`<button class="add-card" onclick="openAdd()"><div class="plus-circle">+</div><span>Añadir libro</span></button>`;}
+
+function renderGrids(){
+  let leidos=books.filter(b=>b.estado==='leido');
+  if(selYear!=='all')leidos=leidos.filter(b=>getYear(b)===selYear);
+  if(selTag!=='all')leidos=leidos.filter(b=>(b.tags||[]).includes(selTag));
+  if(searchQ)leidos=leidos.filter(b=>b.titulo.toLowerCase().includes(searchQ)||b.autor.toLowerCase().includes(searchQ)||(b.tags||[]).some(t=>t.includes(searchQ)));
+  leidos.sort((a,b)=>{const da=a.fin||'',db=b.fin||'';return db.localeCompare(da);});
+  document.getElementById('grid-leidos').innerHTML=leidos.map(cardHtml).join('')+addCard();
+
+  const ley=books.filter(b=>b.estado==='leyendo');
+  document.getElementById('grid-leyendo').innerHTML=(ley.length?ley.map(cardHtml).join(''):`<div class="empty">No estás leyendo ningún libro ahora mismo.</div>`)+addCard();
+
+  const pen=books.filter(b=>b.estado==='pendiente');
+  document.getElementById('grid-pendientes').innerHTML=(pen.length?pen.map(cardHtml).join(''):`<div class="empty">Tu lista de pendientes está vacía.</div>`)+addCard();
+
+  renderStats();
+}
+
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sec-'+id).classList.add('active');
+}
+
+function openSheet(id){
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeAll(){
+  document.getElementById('overlay').classList.remove('open');
+  document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));
+  document.body.style.overflow='';
+}
+
+function renderTagPills(){
+  const inp=document.getElementById('tags-input');
+  inp.querySelectorAll('.tag-pill').forEach(p=>p.remove());
+  const tin=document.getElementById('tag-in');
+  editTags.forEach((t,i)=>{
+    const p=document.createElement('div');
+    p.className='tag-pill';
+    p.innerHTML=`${t}<button type="button" onclick="removeTag(${i})">×</button>`;
+    inp.insertBefore(p,tin);
+  });
+}
+
+function handleTagKey(e){
+  if(e.key==='Enter'||e.key===','||e.key===';'){
+    e.preventDefault();
+    const val=e.target.value.trim().replace(/[,;]/g,'');
+    if(val&&!editTags.includes(val)){editTags.push(val);renderTagPills();e.target.value='';}
+  }
+}
+
+function removeTag(i){editTags.splice(i,1);renderTagPills();}
+
+function openAdd(){
+  editId=null;editTags=[];
+  document.getElementById('sheet-title').textContent='Añadir libro';
+  ['f-titulo','f-autor','f-portada','f-resumen'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-estado').value='pendiente';
+  document.getElementById('f-inicio').value='';document.getElementById('f-fin').value='';
+  document.getElementById('btn-del').style.display='none';
+  document.getElementById('ai-status').innerHTML='';
+  renderTagPills();
+  openSheet('sheet-add');
+}
+
+function openEdit(id){
+  const b=books.find(x=>x.id===id);if(!b)return;
+  editId=id;editTags=[...(b.tags||[])];
+  document.getElementById('sheet-title').textContent='Editar libro';
+  document.getElementById('f-titulo').value=b.titulo;
+  document.getElementById('f-autor').value=b.autor;
+  document.getElementById('f-portada').value=b.portada||'';
+  document.getElementById('f-resumen').value=b.resumen||'';
+  document.getElementById('f-estado').value=b.estado;
+  document.getElementById('f-inicio').value=b.inicio?b.inicio.slice(0,10):'';
+  document.getElementById('f-fin').value=b.fin?b.fin.slice(0,10):'';
+  document.getElementById('btn-del').style.display='block';
+  document.getElementById('ai-status').innerHTML='';
+  renderTagPills();
+  document.getElementById('sheet-det').classList.remove('open');
+  openSheet('sheet-add');
+}
+
+async function generateSummary(){
+  const titulo=document.getElementById('f-titulo').value.trim();
+  const autor=document.getElementById('f-autor').value.trim();
+  if(!titulo||!autor){alert('Introduce título y autor primero.');return;}
+  const st=document.getElementById('ai-status');
+  st.innerHTML=`<div class="ai-box"><span class="spinner"></span>Generando resumen...</div>`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,messages:[{role:'user',content:`Escribe un resumen breve (máximo 3 frases) del libro "${titulo}" de ${autor}. Solo el resumen, sin introducción ni conclusión.`}]})});
+    const data=await res.json();
+    const txt=data.content&&data.content[0]?data.content[0].text:'No se pudo generar.';
+    document.getElementById('f-resumen').value=txt;
+    st.innerHTML=`<div class="ai-box">✓ Resumen generado.</div>`;
+  }catch(e){st.innerHTML=`<div class="ai-box" style="background:#FCEBEB;color:#791F1F">Error al conectar con la IA.</div>`;}
+}
+
+function saveBook(){
+  const titulo=document.getElementById('f-titulo').value.trim();
+  const autor=document.getElementById('f-autor').value.trim();
+  if(!titulo||!autor){alert('El título y el autor son obligatorios.');return;}
+  const pendingTag=document.getElementById('tag-in').value.trim();
+  if(pendingTag&&!editTags.includes(pendingTag))editTags.push(pendingTag);
+  const obj={titulo,autor,estado:document.getElementById('f-estado').value,inicio:document.getElementById('f-inicio').value||null,fin:document.getElementById('f-fin').value||null,portada:document.getElementById('f-portada').value.trim()||null,tags:[...editTags],resumen:document.getElementById('f-resumen').value.trim()};
+  if(editId){const i=books.findIndex(x=>x.id===editId);if(i>=0)books[i]={...books[i],...obj};}
+  else{const maxId=books.length?Math.max(...books.map(b=>b.id)):0;books.push({id:maxId+1,...obj});}
+  persist();closeAll();renderFilters();renderGrids();
+}
+
+function deleteBook(){
+  if(!editId||!confirm('¿Eliminar este libro?'))return;
+  books=books.filter(b=>b.id!==editId);
+  persist();closeAll();renderFilters();renderGrids();
+}
+
+function openDet(id){
+  detId=id;
+  const b=books.find(x=>x.id===id);if(!b)return;
+  const cover=b.portada?`<img class="det-cover" src="${b.portada}" alt="" loading="lazy" onerror="this.style.display='none'">`:'' ;
+  const tags=(b.tags||[]).map(t=>`<span class="btag" style="font-size:12px;padding:3px 9px">${t}</span>`).join('');
+  const badgeStyle={leido:`background:#EAF3DE;color:#27500A`,leyendo:`background:var(--reading-bg);color:var(--reading-txt)`,pendiente:`background:var(--pending-bg);color:var(--pending-txt)`};
+  const labels={leido:'Leído',leyendo:'Leyendo',pendiente:'Pendiente'};
+  document.getElementById('det-content').innerHTML=`
+    ${cover}
+    <span class="det-badge" style="${badgeStyle[b.estado]||''}">${labels[b.estado]||b.estado}</span>
+    <div class="det-title">${b.titulo}</div>
+    <div class="det-author">${b.autor}</div>
+    ${b.inicio?`<div class="det-meta">Iniciado: <strong>${fmt(b.inicio)}</strong></div>`:''}
+    ${b.fin?`<div class="det-meta">Terminado: <strong>${fmt(b.fin)}</strong></div>`:''}
+    ${tags?`<div class="btags" style="margin-top:10px">${tags}</div>`:''}
+    ${b.resumen?`<div class="det-summary">${b.resumen}</div>`:''}
+  `;
+  openSheet('sheet-det');
+}
+
+function editFromDet(){openEdit(detId);}
+
+async function loadSuggestions(){
+  const c=document.getElementById('sug-container');
+  c.innerHTML=`<div class="loading-txt"><span class="spinner"></span>Analizando tu historial...</div>`;
+  const leidos=books.filter(b=>b.estado==='leido').map(b=>`"${b.titulo}" de ${b.autor}`).join(', ');
+  const tags=[...new Set(books.filter(b=>b.estado==='leido').flatMap(b=>b.tags||[]))].join(', ');
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:900,messages:[{role:'user',content:`Basándote en este historial: ${leidos}. Géneros frecuentes: ${tags}. Sugiere exactamente 5 libros. Responde SOLO con un JSON array sin markdown: [{"titulo":"...","autor":"...","por_que":"1 frase","genero":"..."}]`}]})});
+    const data=await res.json();
+    const txt=data.content&&data.content[0]?data.content[0].text:'[]';
+    let sug=[];
+    try{sug=JSON.parse(txt.replace(/```json|```/g,'').trim());}catch(e){}
+    if(!sug.length){c.innerHTML=`<div class="loading-txt">No se pudieron generar sugerencias. Inténtalo de nuevo.</div>`;return;}
+    c.innerHTML=sug.map(s=>`<div class="sug-card"><h3>${s.titulo}</h3><div class="sug-author">${s.autor}</div><div class="sug-why">${s.por_que}</div><span class="sug-genre">${s.genero||''}</span></div>`).join('');
+  }catch(e){c.innerHTML=`<div class="loading-txt">Error al conectar. Inténtalo de nuevo.</div>`;}
+}
+
+function exportExcel(){
+  if(!window.XLSX){alert('La librería Excel aún cargando, espera un momento.');return;}
+  const rows=books.map(b=>({'Título':b.titulo,'Autor':b.autor,'Estado':b.estado,'Fecha inicio':b.inicio||'','Fecha fin':b.fin||'','Etiquetas':(b.tags||[]).join(', '),'Resumen':b.resumen||'','Portada':b.portada||''}));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Libros');
+  XLSX.writeFile(wb,'Libros_leidos.xlsx');
+}
+
+function importExcel(input){
+  if(!input.files||!input.files[0])return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws);
+      const maxId=books.length?Math.max(...books.map(b=>b.id)):0;
+      let added=0;
+      rows.forEach((r,i)=>{
+        const titulo=(r['Título']||r['Titulo']||'').toString().trim();
+        const autor=(r['Autor']||'').toString().trim();
+        if(!titulo||!autor)return;
+        const exists=books.find(b=>b.titulo.toLowerCase()===titulo.toLowerCase()&&b.autor.toLowerCase()===autor.toLowerCase());
+        if(exists){if(r['Resumen'])exists.resumen=r['Resumen'];if(r['Etiquetas'])exists.tags=r['Etiquetas'].split(',').map(t=>t.trim()).filter(Boolean);return;}
+        const inicio=r['Fecha inicio']?r['Fecha inicio'].toString().slice(0,10):null;
+        const fin=r['Fecha fin']?r['Fecha fin'].toString().slice(0,10):null;
+        let estado=r['Estado']||(inicio&&fin?'leido':inicio?'leyendo':'pendiente');
+        books.push({id:maxId+i+1,titulo,autor,estado,inicio,fin,portada:r['Portada']||null,tags:(r['Etiquetas']||'').split(',').map(t=>t.trim()).filter(Boolean),resumen:r['Resumen']||''});
+        added++;
+      });
+      persist();renderFilters();renderGrids();
+      alert(`Importación completada: ${added} libro(s) nuevo(s).`);
+    }catch(err){alert('Error al leer el archivo: '+err.message);}
+  };
+  reader.readAsBinaryString(input.files[0]);
+  input.value='';
+}
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+initBooks();renderFilters();renderGrids();
+</script>
+</body>
+</html>
